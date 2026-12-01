@@ -14,13 +14,50 @@ app = FastAPI(title="Ticketing System", version="0.2.0")
 def health_check():
     return {"status": "ok"}
 
+@app.post("/customers", response_model=schemas.CustomerRead, status_code=status.HTTP_201_CREATED)
+def create_customer(customer_in: schemas.CustomerCreate, db: Session = Depends(get_db)):
+    existing_customer = db.scalars(
+        select(models.Customer).where(
+            models.Customer.email == customer_in.email
+        )
+    ).first()
+
+    if existing_customer:
+        raise HTTPException(
+            status_code=409,
+            detail="A customer with this email already exists"
+        )
+
+    customer = models.Customer(**customer_in.model_dump())
+
+    db.add(customer)
+    db.commit()
+    db.refresh(customer)
+
+    return customer
+
+@app.get("/customers", response_model=list[schemas.CustomerRead])
+def list_customers(db: Session = Depends(get_db)):
+    query = select(models.Customer)
+    return db.scalars(query.order_by(models.Customer.id)).all()
+
 
 @app.post("/tickets", response_model=schemas.TicketRead, status_code=status.HTTP_201_CREATED)
 def create_ticket(ticket_in: schemas.TicketCreate, db: Session = Depends(get_db)):
+    customer = db.get(models.Customer, ticket_in.customer_id)
+
+    if customer is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Customer not found"
+        )
+
     ticket = models.Ticket(**ticket_in.model_dump())
+
     db.add(ticket)
     db.commit()
     db.refresh(ticket)
+
     return ticket
 
 
