@@ -41,3 +41,4 @@ class TicketRead(BaseModel):
     priority: TicketPriority
     created_at: datetime
     updated_at: datetime
+    customer: CustomerRead
