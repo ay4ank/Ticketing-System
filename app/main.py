@@ -95,26 +95,33 @@ def create_ticket(ticket_in: schemas.TicketCreate, db: Session = Depends(get_db)
     return ticket
 
 
+
 @app.get("/tickets", response_model=list[schemas.TicketRead])
 def list_tickets(
     status: models.TicketStatus | None = None,
     priority: models.TicketPriority | None = None,
+    agent_id: int | None = None,
+    unassigned: bool = False,
     db: Session = Depends(get_db),
 ):
     query = select(models.Ticket)
+
     if status:
         query = query.where(models.Ticket.status == status)
+
     if priority:
         query = query.where(models.Ticket.priority == priority)
-    return db.scalars(query.order_by(models.Ticket.created_at.desc())).all()
 
+    if agent_id is not None:
+        query = query.where(models.Ticket.agent_id == agent_id)
 
-@app.get("/tickets/{ticket_id}", response_model=schemas.TicketRead)
-def get_ticket(ticket_id: int, db: Session = Depends(get_db)):
-    ticket = db.get(models.Ticket, ticket_id)
-    if ticket is None:
-        raise HTTPException(status_code=404, detail="Ticket not found")
-    return ticket
+    if unassigned:
+        query = query.where(models.Ticket.agent_id.is_(None))
+
+    return db.scalars(
+        query.order_by(models.Ticket.created_at.desc())
+    ).all()
+
 
 
 @app.patch("/tickets/{ticket_id}", response_model=schemas.TicketRead)
