@@ -102,9 +102,17 @@ def list_tickets(
     priority: models.TicketPriority | None = None,
     agent_id: int | None = None,
     unassigned: bool = False,
+    search: str | None = None,
     db: Session = Depends(get_db),
 ):
     query = select(models.Ticket)
+
+    if search:
+        search_term = f"%{search}%"
+        query = query.where(
+            models.Ticket.title.ilike(search_term) |
+            models.Ticket.description.ilike(search_term)
+        )
 
     if status:
         query = query.where(models.Ticket.status == status)
