@@ -1,3 +1,4 @@
+
 import enum
 from datetime import datetime, timezone
 
@@ -19,6 +20,16 @@ class Customer(Base):
     )
 
 
+class Agent(Base):
+    __tablename__ = "agents"
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    email: Mapped[str] = mapped_column(
+        String(255), unique=True, index=True
+    )
+
+
 class TicketStatus(str, enum.Enum):
     OPEN = "open"
     IN_PROGRESS = "in_progress"
@@ -37,7 +48,6 @@ def utcnow():
     return datetime.now(timezone.utc)
 
 
-
 class Ticket(Base):
     __tablename__ = "tickets"
 
@@ -52,6 +62,15 @@ class Ticket(Base):
     customer: Mapped["Customer"] = relationship(
         back_populates="tickets"
     )
+
+
+    agent_id: Mapped[int | None] = mapped_column(
+        ForeignKey("agents.id"),
+        nullable=True
+    )
+
+    agent: Mapped["Agent | None"] = relationship()
+
 
     status: Mapped[TicketStatus] = mapped_column(
         Enum(TicketStatus), default=TicketStatus.OPEN
